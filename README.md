@@ -26,7 +26,7 @@ The paper combines three data interventions with an evidence-use diagnostic:
 - **V — Wrist-view perturbation:** vary irrelevant visual cues while preserving the task and valid action supervision.
 - **C — Caption enrichment:** make the requested object, operation, and relevant state explicit in instructions consistent with the recorded actions.
 - **R — Trajectory expansion:** add screened random-motion and failed-execution segments, relabeled with the behavior they actually contain.
-- **GroundFscore:** use paired input edits to distinguish stability to irrelevant changes from responsiveness to task-relevant evidence, complementing task success rate.
+- **[GroundFscore](docs/groundfscore.md):** use paired input edits to distinguish stability to irrelevant changes from responsiveness to task-relevant evidence, complementing task success rate.
 
 <p align="center">
   <a href="docs/assets/overview.svg"><img src="docs/assets/overview.svg" width="100%" alt="PerturBot overview: salience capture, noun lock-in, and motor inertia, with wrist-view perturbation, caption enrichment, and trajectory expansion."></a>
@@ -35,6 +35,16 @@ The paper combines three data interventions with an evidence-use diagnostic:
 The paper evaluates the approach on real-robot General Pick and Place and RoboTwin 2.0. The main figure illustrates the shortcut behaviors and the three training interventions; inference remains unchanged.
 
 > **Scope:** the original [openpi](https://github.com/Physical-Intelligence/openpi)-based release provided the PiperX backbone and tools. This repository adds the [Table 9 JAX recipe](docs/paper_training.md), the [V/C/R annotation pipeline & prompts](docs/annotation_pipeline.md), [V/C/R sampling of reviewed data](docs/perturbot_data.md), and an [offline GroundFscore evaluator](docs/groundfscore.md) reconstructed from [arXiv v1](https://arxiv.org/abs/2610.04616v1). A reconstructed, sanitized 15 Hz LeRobot v2.1 PiperX dataset (1,000 General PnP demos + 200 random-motion + 200 failed-execution candidate clips) is published at [`MingyuLiu/PerturBot`](https://huggingface.co/datasets/MingyuLiu/PerturBot). Generated wrist edits, reviewed detailed captions, absolute sampling rates, expert pairs, RoboTwin rollouts, and paper fine-tuned weights are not bundled; use the [annotation pipeline](docs/annotation_pipeline.md) to generate and verify C/V/R inputs before training.
+
+## Try GroundFscore on CPU
+
+With Python 3.11+ and NumPy, run the [worked example](docs/groundfscore.md#try-it-with-numpy-only) from the repository root. No checkpoint, JAX or robot is needed.
+
+```bash
+python scripts/groundfscore.py --demo
+```
+
+The example uses synthetic inputs. To evaluate a policy, [score cached predictions](docs/groundfscore.md#score-your-own-predictions) or [run paired inference](docs/groundfscore.md#run-paired-checkpoint-inference). The evaluator reports the original directional GroundFscore and the separate GF-Full error check for vision, language and motor context.
 
 ## Quick start
 
