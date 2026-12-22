@@ -249,7 +249,10 @@ def main(config: _config.TrainConfig):
     init_wandb(config, resuming=resuming, enabled=config.wandb_enabled)
 
     train_episodes, val_episodes = _data_loader.compute_train_val_episodes(
-        config.data.repo_id, config.val_episodes_frac, seed=config.seed
+        config.data.repo_id,
+        config.val_episodes_frac,
+        seed=config.seed,
+        perturbot_manifest=getattr(config.data, "perturbot_manifest", None),
     )
     val_enabled = val_episodes is not None and len(val_episodes) > 0
     if val_enabled:
@@ -289,16 +292,25 @@ def main(config: _config.TrainConfig):
     run_info = {
         "config": config.name,
         "repo_id": config.data.repo_id,
+        "perturbot": provenance.perturbot_info(config),
         "batch_size": config.batch_size,
         "fsdp_devices": config.fsdp_devices,
         "num_train_steps": config.num_train_steps,
         "seed": config.seed,
         "action_horizon": config.model.action_horizon,
+        "discrete_state_input": getattr(config.model, "discrete_state_input", None),
+        "num_noise_samples": getattr(config.model, "num_noise_samples", None),
+        "model_dtype": getattr(config.model, "dtype", None),
+        "val_num_diffusion_steps": config.val_num_diffusion_steps,
+        "ema_decay": config.ema_decay,
         "extra_delta_transform": getattr(config.data, "extra_delta_transform", None),
         "val_episodes_frac": config.val_episodes_frac,
         "train_episodes": train_episodes,
         "val_episodes": val_episodes,
     }
+    for key, settings in (("lr_schedule", config.lr_schedule), ("optimizer", config.optimizer)):
+        if dataclasses.is_dataclass(settings):
+            run_info[key] = {"type": type(settings).__name__, **dataclasses.asdict(settings)}
     (config.checkpoint_dir / "run_info.json").write_text(json.dumps(run_info, indent=2) + "\n")
 
     train_state, train_state_sharding = init_train_state(config, init_rng, mesh, resume=resuming)

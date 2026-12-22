@@ -12,6 +12,7 @@ import numpy as np
 import torch
 
 import openpi.models.model as _model
+from openpi.training import perturbot_data
 import openpi.training.config as _config
 from openpi.training.droid_rlds_dataset import DroidRldsDataset
 import openpi.transforms as _transforms
@@ -128,14 +129,18 @@ class FakeDataset(Dataset):
 
 
 def compute_train_val_episodes(
-    repo_id: str, val_frac: float, *, seed: int = 42
+    repo_id: str, val_frac: float, *, seed: int = 42, perturbot_manifest: str | None = None
 ) -> tuple[list[int] | None, list[int] | None]:
     """Deterministic episode-level split shared by normalization and training.
 
-    Split whole episodes, never frames. A zero fraction keeps the original full
-    dataset behavior. For task- or scene-disjoint evaluation, prepare separate
-    datasets instead of relying on this random holdout.
+    A manifest supplies predefined train and clean demonstration validation IDs.
+    Otherwise split whole episodes, never frames; zero keeps the full dataset.
+    A random episode holdout does not guarantee scene-disjoint evaluation.
     """
+    if perturbot_manifest is not None:
+        if val_frac != 0:
+            raise ValueError("Use the PerturBot manifest split with val_episodes_frac=0.")
+        return perturbot_data.split_episodes(perturbot_data.read_episodes(perturbot_manifest, repo_id))
     if not 0.0 <= val_frac < 1.0:
         raise ValueError("val_frac must be in [0, 1).")
     if val_frac == 0:
@@ -156,28 +161,50 @@ def create_torch_dataset(
     model_config: _model.BaseModelConfig,
     *,
     episodes: list[int] | None = None,
+    seed: int = 0,
+    for_stats: bool = False,
 ) -> Dataset:
     """Create a dataset for training.
 
     Args:
-        episodes: If provided, only load these episode indices (lerobot native filter).
-            Useful for train/val splitting.
+        episodes: Native filter, or exact split IDs for a PerturBot manifest (defaults to train).
+        seed: Single-worker V/C/R seed; spawned workers use the loader's seeded generator.
+        for_stats: Enumerate complete training windows without stochastic replacements.
     """
+    manifest = data_config.perturbot_manifest
+    perturbot_data.validate_rates(manifest, data_config.perturbot_rates)
     repo_id = data_config.repo_id
     if repo_id is None:
         raise ValueError("Repo ID is not set. Cannot create dataset.")
     if repo_id == "fake":
+        if manifest or data_config.expected_fps is not None:
+            raise ValueError("This config requires a real LeRobot dataset.")
         return FakeDataset(model_config, num_samples=1024)
 
     dataset_meta = lerobot_dataset.LeRobotDatasetMetadata(repo_id)
+    if data_config.expected_fps is not None and dataset_meta.fps != data_config.expected_fps:
+        raise ValueError(
+            f"Expected {data_config.expected_fps} Hz control data, got {dataset_meta.fps} Hz in {repo_id}."
+        )
     dataset = lerobot_dataset.LeRobotDataset(
         data_config.repo_id,
         delta_timestamps={
             key: [t / dataset_meta.fps for t in range(action_horizon)] for key in data_config.action_sequence_keys
         },
-        episodes=episodes,
+        episodes=None if manifest else episodes,  # Manifest indexes refer to the full repo.
     )
 
+    if manifest:
+        return perturbot_data.PerturBotDataset(
+            dataset,
+            repo_id,
+            manifest,
+            data_config.perturbot_rates,
+            action_horizon,
+            episodes=episodes,
+            seed=seed,
+            for_stats=for_stats,
+        )
     if data_config.prompt_from_task:
         dataset = TransformedDataset(dataset, [_transforms.PromptFromLeRobotTask(dataset_meta.tasks)])
 
@@ -275,6 +302,8 @@ def create_data_loader(
         episodes: If provided, only load these episode indices (used for train/val split).
     """
     data_config = config.data.create(config.assets_dirs, config.model)
+    if data_config.perturbot_manifest and config.val_episodes_frac != 0:
+        raise ValueError("Use the PerturBot manifest split with val_episodes_frac=0.")
     logging.info(f"data_config: {data_config}")
 
     if data_config.rlds_data_dir is not None:
@@ -338,7 +367,7 @@ def create_torch_data_loader(
             execute in the main process.
         seed: The seed to use for shuffling the data.
     """
-    dataset = create_torch_dataset(data_config, action_horizon, model_config, episodes=episodes)
+    dataset = create_torch_dataset(data_config, action_horizon, model_config, episodes=episodes, seed=seed)
     dataset = transform_dataset(dataset, data_config, skip_norm_stats=skip_norm_stats)
 
     # Use TorchDataLoader for both frameworks

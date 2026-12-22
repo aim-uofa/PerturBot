@@ -75,14 +75,21 @@ def main(
     fps: int = 30,
     image_size: int = 256,
     image_writer_threads: int = 4,
+    source_fps: int | None = None,
 ):
     """Write a new local dataset; never overwrite, delete, resume, or upload data implicitly.
 
     Default output: $HF_LEROBOT_HOME/<repo-id>. Manifest paths are relative to
     --raw-root; prompt strings are explicit, with no private task lookup tables.
+    fps is the control rate. For synchronized higher-rate state and RGB frames,
+    specify source_fps to subsample both before constructing next-state actions.
     """
     if fps <= 0 or image_size <= 0 or image_writer_threads < 0:
         raise ValueError("fps and image_size must be positive; image_writer_threads must be nonnegative.")
+    source_fps = fps if source_fps is None else source_fps
+    if source_fps <= 0 or source_fps % fps:
+        raise ValueError("source_fps must be a positive integer multiple of fps.")
+    stride = source_fps // fps
     parts = repo_id.split("/")
     if len(parts) != 2 or any(part in ("", ".", "..") or "\\" in part for part in parts):
         raise ValueError("repo_id must be namespace/dataset, e.g. local/piperx.")
@@ -113,6 +120,9 @@ def main(
     try:
         for episode, prompt in episodes:
             frame_ids, states = read_episode(episode)
+            frame_ids, states = frame_ids[::stride], states[::stride]
+            if len(states) < 2:
+                raise ValueError(f"No complete control interval in {episode}")
             # Match the source pipeline: observation at t -> absolute state at t+1.
             # The last frame is a target only, not a padded training observation.
             for index, frame_id in enumerate(frame_ids[:-1]):

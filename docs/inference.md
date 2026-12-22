@@ -78,7 +78,7 @@ The **current observation's state**, not each future state's predecessor, is the
 
 For `pi05_piperx_absolute`, the model directly predicts absolute targets. Use this only for checkpoints trained with the corresponding absolute-action transforms. Loading an absolute checkpoint with the delta config adds an erroneous state offset; changing normalization cannot fix that.
 
-Other compatibility requirements: `action_horizon=10`, model action dimension 32, and **`discrete_state_input=False`** for this PiperX recipe. Although the π₀.₅ backbone supports other settings, deployment must match training.
+The legacy recipes use `action_horizon=10`, model action dimension 32, and `discrete_state_input=False`. For [the Table 9 recipe](paper_training.md), specify `pi05_piperx_paper`: the model receives discrete state tokens and returns `(16,14)` absolute targets after joint-delta inversion. Never send `infer_normalized` output to a robot; it is a diagnostic tensor with padding.
 
 Legacy step directories may have a different asset ID. If there is exactly one `assets/**/norm_stats.json`, the loading helper detects its relative ID. If there are several, specify `--asset-id`. An exported checkpoint includes `release_metadata.json`; incompatible model/action flags are rejected. For older checkpoints without metadata, the operator must verify the recorded training settings.
 

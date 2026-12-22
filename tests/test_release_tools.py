@@ -41,6 +41,18 @@ def test_checkpoint_export_is_inference_only(tmp_path):
         export_checkpoint.export_checkpoint(source, destination)
 
 
+def test_paper_export(tmp_path):
+    source, output = tmp_path / "source", tmp_path / "export"
+    make_checkpoint(source)
+    with pytest.raises(ValueError, match="action_horizon=16"):
+        export_checkpoint.export_checkpoint(source, output, config="pi05_piperx_paper", action_horizon=10)
+    export_checkpoint.export_checkpoint(source, output, config="pi05_piperx_paper")
+    info = json.loads((output / "release_metadata.json").read_text())
+    assert info["action_horizon"] == 16
+    assert info["discrete_state_input"]
+    assert info["extra_delta_transform"]
+
+
 def test_export_rejects_symlinks(tmp_path):
     source = tmp_path / "source"
     make_checkpoint(source)

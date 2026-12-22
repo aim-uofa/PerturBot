@@ -34,7 +34,7 @@ The paper combines three data interventions with an evidence-use diagnostic:
 
 The paper evaluates the approach on real-robot General Pick and Place and RoboTwin 2.0. The main figure illustrates the shortcut behaviors and the three training interventions; inference remains unchanged.
 
-> **Current release:** this repository provides the [openpi](https://github.com/Physical-Intelligence/openpi)-based PiperX π₀.₅ training/inference backbone, data conversion, normalization, and checkpoint tools. The paper-specific V/C/R data-construction pipeline and GroundFscore evaluator are not included in this snapshot. Training data and fine-tuned weights are not distributed.
+> **Scope:** the original [openpi](https://github.com/Physical-Intelligence/openpi)-based release provided the PiperX backbone and tools. This revision adds a [Table 9 JAX recipe](docs/paper_training.md), [V/C/R sampling of reviewed data](docs/perturbot_data.md) and an [offline GroundFscore evaluator](docs/groundfscore.md) reconstructed from [arXiv v1](https://arxiv.org/abs/2610.04616v1). These are not the historical experiment scripts. Training data, generated edits, annotations, absolute sampling rates, expert pairs, RoboTwin rollouts and fine-tuned weights are not distributed.
 
 ## Quick start
 
@@ -50,6 +50,10 @@ export HF_LEROBOT_HOME="$PWD/data/lerobot"
 ```
 
 ### 2. Prepare data and train
+
+For paper-oriented runs, start with **`pi05_piperx_paper`** and [15 Hz data preparation](docs/paper_training.md), then supply a [split manifest and three probabilities](docs/perturbot_data.md). The config alone does not enable V/C/R. Evaluate separately on [held-out pairs](docs/groundfscore.md). Do not feed mixed training and held-out data to the ordinary loader.
+
+The commands below are the **legacy backbone quick start** (`pi05_piperx`, horizon 10, no direct state token), retained for existing checkpoints.
 
 Prepare an episode manifest using the [data format](docs/training.md#2-data-contract). Skip conversion if you already have a compatible LeRobot v2.1 dataset at `local/piperx`.
 

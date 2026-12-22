@@ -1,5 +1,9 @@
 # Training PiperX π₀.₅
 
+This guide illustrates the legacy `pi05_piperx` defaults. For [Table 9](paper_training.md)
+use `pi05_piperx_paper` with 15 Hz control data. Use [the V/C/R manifest](perturbot_data.md)
+for reviewed atomic segments and recording/scene splits, not the random holdout below.
+
 ## 1. Reproducible environment
 
 Use Linux, Python 3.11, a CUDA 12-compatible NVIDIA driver and the checked-in `uv.lock`:
@@ -63,7 +67,7 @@ raw_data/task_01/episode_000/
 }
 ```
 
-Provide at least two consecutive, time-ordered frames per episode and the true recording FPS. Zero values above are a schema illustration, not robot calibration or a command.
+Provide consecutive, time-ordered synchronized frames. `--fps` is the output control rate and, by default, also the recording rate. For a 30 Hz source aligned to 15 Hz control ticks, use `--source-fps 30 --fps 15` to select every second state and camera frame before forming targets. At least two selected frames are required. Zero values above are a schema illustration, not robot calibration or a command.
 
 ```bash
 uv run examples/piperx_real/convert_data.py \

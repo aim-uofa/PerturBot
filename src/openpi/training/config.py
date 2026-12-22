@@ -90,6 +90,9 @@ class DataConfig:
 
     # If true, will use the LeRobot dataset task to define the prompt.
     prompt_from_task: bool = False
+    expected_fps: int | None = None
+    perturbot_manifest: str | None = None
+    perturbot_rates: tuple[float, float, float] | None = None
 
     # Only used for RLDS data loader (ie currently only used for DROID).
     rlds_data_dir: str | None = None
@@ -362,6 +365,10 @@ class LeRobotPiperXRealDataConfig(DataConfigFactory):
 
     # If true, convert joint (first 12 dims) to deltas w.r.t. state; keep 2 gripper dims absolute.
     extra_delta_transform: bool = False
+    # Reviewed atomic segments; see docs/perturbot_data.md. Supply both flags or neither.
+    perturbot_manifest: str | None = None
+    # Fixed probabilities (p_V, p_C, rho), including explicit zeros for disabled components.
+    perturbot_rates: tuple[float, float, float] | None = None
 
     @override
     def create(self, assets_dirs: pathlib.Path, model_config: _model.BaseModelConfig) -> DataConfig:
@@ -403,6 +410,8 @@ class LeRobotPiperXRealDataConfig(DataConfigFactory):
             model_transforms=model_transforms,
             # PiperX datasets store the action sequence under the singular "action" key.
             action_sequence_keys=("action",),
+            perturbot_manifest=self.perturbot_manifest,
+            perturbot_rates=self.perturbot_rates,
         )
 
 
@@ -1084,6 +1093,24 @@ _CONFIGS.append(
         _piperx_config,
         name="pi05_piperx_absolute",
         data=dataclasses.replace(_piperx_config.data, extra_delta_transform=False),
+    )
+)
+
+# Appendix C, Table 9 (JAX). Keep both original recipes unchanged for existing checkpoints.
+# Pi0.5 has no continuous state token: proprioception must be included in the prompt.
+_CONFIGS.append(
+    dataclasses.replace(
+        _piperx_config,
+        name="pi05_piperx_paper",
+        data=dataclasses.replace(
+            _piperx_config.data, base_config=dataclasses.replace(_piperx_config.data.base_config, expected_fps=15)
+        ),
+        model=pi0_config.Pi0Config(
+            pi05=True, action_horizon=16, discrete_state_input=True, dtype="bfloat16", num_noise_samples=4
+        ),
+        lr_schedule=_optimizer.ConstantSchedule(lr=2e-5),
+        optimizer=_optimizer.AdamW(b1=0.9, b2=0.999, eps=1e-8, weight_decay=0.0, clip_gradient_norm=1.0),
+        val_num_diffusion_steps=10,
     )
 )
 

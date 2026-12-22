@@ -62,10 +62,17 @@ class Policy(BasePolicy):
         else:
             # JAX model setup
             self._sample_actions = nnx_utils.module_jit(model.sample_actions)
-            self._rng = rng or jax.random.key(0)
+            self._rng = jax.random.key(0) if rng is None else rng
 
     @override
     def infer(self, obs: dict, *, noise: np.ndarray | None = None) -> dict:  # type: ignore[misc]
+        return self._infer(obs, noise=noise, normalized=False)
+
+    def infer_normalized(self, obs: dict, *, noise: np.ndarray) -> np.ndarray:
+        """Offline diagnostics only: model-space output including padding, never robot commands."""
+        return self._infer(obs, noise=noise, normalized=True)["actions"]
+
+    def _infer(self, obs: dict, *, noise: np.ndarray | None, normalized: bool) -> dict:
         # Make a copy since transformations may modify the inputs in place.
         inputs = jax.tree.map(lambda x: x, obs)
         inputs = self._input_transform(inputs)
@@ -99,7 +106,8 @@ class Policy(BasePolicy):
         else:
             outputs = jax.tree.map(lambda x: np.asarray(x[0, ...]), outputs)
 
-        outputs = self._output_transform(outputs)
+        if not normalized:
+            outputs = self._output_transform(outputs)
         outputs["policy_timing"] = {
             "infer_ms": model_time * 1000,
         }

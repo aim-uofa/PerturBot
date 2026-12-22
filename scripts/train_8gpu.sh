@@ -12,7 +12,8 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
     printf '%s\n' \
         'Usage: bash scripts/train_8gpu.sh [--dry-run] --exp-name NAME [train.py overrides]' \
         'Example: bash scripts/train_8gpu.sh --exp-name first_run --data.repo-id local/piperx' \
-        'Optional environment: CONFIG_NAME=pi05_piperx_absolute; CUDA_VISIBLE_DEVICES=...' \
+        'Appendix C: CONFIG_NAME=pi05_piperx_paper bash scripts/train_8gpu.sh --exp-name table9' \
+        'Legacy configs: pi05_piperx (default), pi05_piperx_absolute. Set CUDA_VISIBLE_DEVICES as needed.' \
         'Model/data paths, batch size, FSDP and logging are train.py command-line overrides.'
     exit 0
 fi

@@ -23,7 +23,7 @@ New checkpoints use completed-update numbering. A historical `14999` directory m
 
 ## Export only inference artifacts
 
-First review the original run configuration. Choose `pi05_piperx` for delta joints or `pi05_piperx_absolute` for absolute actions. In particular, do not rely on a current source file that may have changed since the old run.
+First review the original run configuration. Choose `pi05_piperx` for legacy delta joints, `pi05_piperx_absolute` for absolute actions, or `pi05_piperx_paper` for the 16-step delta recipe with state tokens. In particular, do not rely on a current source file that may have changed since the old run.
 
 ```bash
 # Read-only plan: reports expected bytes and the selected normalization asset.
@@ -58,6 +58,6 @@ The exporter:
 - Refuses to overwrite a destination or export symlinked parameter trees.
 - Copies locally; it does not upload or publish anything.
 
-The exporter cannot determine the old action convention from tensors alone. Its `--config` declaration is supplied by you and must be checked against the original training record. Its default horizon is 10; non-default model variants require corresponding inference configuration changes, not just relabeling metadata. Exported weights are **not** resumable training checkpoints.
+The exporter cannot determine the old action convention from tensors alone. Check `--config` against the original training record. Its default horizon is 10 for legacy recipes and 16 for `pi05_piperx_paper`. Changing metadata cannot convert weights between recipes. Exported weights are **not** resumable training checkpoints.
 
 Before publishing any weights, verify checkpoint integrity with a restore/inference test, review the dataset and model licenses, document the evaluation protocol and results, and add a model card with limitations and safety information.

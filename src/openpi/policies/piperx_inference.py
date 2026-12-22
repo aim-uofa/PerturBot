@@ -14,7 +14,7 @@ from openpi.training import config as _config
 def resolve_config(config_name: str, checkpoint: str, asset_id: str | None = None) -> _config.TrainConfig:
     config = _config.get_config(config_name)
     if not isinstance(config.data, _config.LeRobotPiperXRealDataConfig):
-        raise ValueError("Choose a PiperX config: pi05_piperx or pi05_piperx_absolute.")
+        raise ValueError("Choose a PiperX config: pi05_piperx, pi05_piperx_absolute or pi05_piperx_paper.")
     root = Path(checkpoint).expanduser()
     if root.is_dir():
         metadata_path = root / "release_metadata.json"

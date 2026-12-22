@@ -12,6 +12,8 @@ from pathlib import Path
 import shutil
 import tempfile
 
+CONFIGS = ("pi05_piperx", "pi05_piperx_absolute", "pi05_piperx_paper")
+
 
 def plan_export(source: Path, asset_id: str | None = None) -> tuple[Path, dict]:
     source = source.resolve()
@@ -51,11 +53,16 @@ def export_checkpoint(
     *,
     config: str = "pi05_piperx",
     asset_id: str | None = None,
-    action_horizon: int = 10,
+    action_horizon: int | None = None,
     dry_run: bool = False,
 ) -> dict:
-    if config not in ("pi05_piperx", "pi05_piperx_absolute") or action_horizon <= 0:
+    paper = config == "pi05_piperx_paper"
+    if action_horizon is None:
+        action_horizon = 16 if paper else 10
+    if config not in CONFIGS or action_horizon <= 0:
         raise ValueError("Choose a supported PiperX config and a positive action_horizon.")
+    if paper and action_horizon != 16:
+        raise ValueError("The paper config requires action_horizon=16.")
     source, destination = source.resolve(), destination.resolve()
     if destination.exists() or destination.is_relative_to(source):
         raise FileExistsError("Destination must be new and outside the source checkpoint.")
@@ -71,8 +78,8 @@ def export_checkpoint(
         "action_horizon": action_horizon,
         "model_action_dim": 32,
         "robot_action_dim": 14,
-        "discrete_state_input": False,
-        "extra_delta_transform": config == "pi05_piperx",
+        "discrete_state_input": paper,
+        "extra_delta_transform": config != "pi05_piperx_absolute",
         "asset_id": "piperx",
         "source_step": int(source.name) if source.name.isdigit() else None,
         "warning": "Verify upstream model terms and rights to the fine-tuning data before distribution.",
@@ -105,9 +112,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--destination", type=Path, required=True)
-    parser.add_argument("--config", choices=("pi05_piperx", "pi05_piperx_absolute"), default="pi05_piperx")
+    parser.add_argument("--config", choices=CONFIGS, default="pi05_piperx")
     parser.add_argument("--asset-id")
-    parser.add_argument("--action-horizon", type=int, default=10)
+    parser.add_argument("--action-horizon", type=int)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     print(json.dumps(export_checkpoint(**vars(args)), indent=2))

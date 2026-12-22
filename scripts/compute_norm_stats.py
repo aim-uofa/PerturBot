@@ -11,6 +11,7 @@ import tqdm
 import tyro
 
 import openpi.shared.normalize as normalize
+from openpi.training import provenance
 import openpi.training.config as _config
 import openpi.training.data_loader as _data_loader
 import openpi.transforms as transforms
@@ -35,7 +36,8 @@ def create_torch_dataloader(
     *,
     episodes: list[int] | None = None,
 ) -> tuple[torch.utils.data.DataLoader, int]:
-    dataset = _data_loader.create_torch_dataset(data_config, action_horizon, model_config, episodes=episodes)
+    kwargs = {"for_stats": True} if data_config.perturbot_manifest else {}
+    dataset = _data_loader.create_torch_dataset(data_config, action_horizon, model_config, episodes=episodes, **kwargs)
     dataset = _data_loader.TransformedDataset(
         dataset,
         [*data_config.repack_transforms.inputs, *data_config.data_transforms.inputs, SelectStatsFields()],
@@ -66,6 +68,8 @@ def main(
     max_frames: int | None = None,
     val_episodes_frac: float | None = None,
     seed: int | None = None,
+    perturbot_manifest: str | None = None,
+    perturbot_rates: tuple[float, float, float] | None = None,
     *,
     overwrite: bool = False,
 ):
@@ -78,13 +82,19 @@ def main(
         raise ValueError("Require batch_size > 0, num_workers >= 0, and max_frames >= 2 (or omit it).")
     config = _config.get_config(config_name)
     assets = dataclasses.replace(config.data.assets, assets_dir=None, asset_id=asset_id or config.data.assets.asset_id)
+    data = dataclasses.replace(config.data, repo_id=repo_id or config.data.repo_id, assets=assets)
+    if perturbot_manifest is not None or perturbot_rates is not None:
+        if not isinstance(data, _config.LeRobotPiperXRealDataConfig):
+            raise ValueError("PerturBot requires PiperX data.")
+        data = dataclasses.replace(data, perturbot_manifest=perturbot_manifest, perturbot_rates=perturbot_rates)
     config = dataclasses.replace(
         config,
-        data=dataclasses.replace(config.data, repo_id=repo_id or config.data.repo_id, assets=assets),
+        data=data,
         assets_base_dir=str(assets_base_dir),
         val_episodes_frac=config.val_episodes_frac if val_episodes_frac is None else val_episodes_frac,
         seed=config.seed if seed is None else seed,
     )
+    perturbot = provenance.perturbot_info(config)
     data_config = config.data.create(config.assets_dirs, config.model)
     if data_config.rlds_data_dir is not None:
         raise ValueError("This release's normalization entry point supports LeRobot datasets, not RLDS.")
@@ -120,6 +130,7 @@ def main(
         "seed": config.seed,
         "action_horizon": config.model.action_horizon,
         "extra_delta_transform": getattr(config.data, "extra_delta_transform", None),
+        "perturbot": perturbot,
     }
     (output_dir / "norm_stats_info.json").write_text(json.dumps(info, indent=2) + "\n")
     print(f"Wrote statistics for {num_frames} frames to {output_dir}")
