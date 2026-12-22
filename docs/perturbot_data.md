@@ -1,8 +1,10 @@
 # PerturBot V/C/R input contract
 
 This is an opt-in implementation of §3.2 and Appendices B–E for the
-[PiperX JAX recipe](paper_training.md), not the authors' private dataset or
-annotation pipeline. Supply **one** [LeRobot v2.1 repo](training.md) containing
+[PiperX JAX recipe](paper_training.md). For downloading the public 15 Hz
+PiperX dataset ([`MingyuLiu/PerturBot`](https://huggingface.co/datasets/MingyuLiu/PerturBot))
+and generating/verifying C captions, V wrist edits, and R manifests from
+scratch, see the [Annotation Pipeline guide](annotation_pipeline.md). Supply **one** [LeRobot v2.1 repo](training.md) containing
 the original synchronized observations and next-state actions, plus a separate
 JSON sidecar. `pi05_piperx_paper` checks for **15 Hz** metadata even without
 the sidecar. Prepare actual control-aligned data; changing the FPS field alone

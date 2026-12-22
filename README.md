@@ -13,7 +13,7 @@
   <sup>*</sup> Equal contribution &nbsp; <sup>†</sup> Corresponding authors
 </p>
 
-<p><a href="https://arxiv.org/pdf/2610.04616">📄 Paper</a> &nbsp;·&nbsp; <a href="https://arxiv.org/abs/2610.04616">arXiv</a> &nbsp;·&nbsp; <a href="#quick-start">🚀 Quick start</a> &nbsp;·&nbsp; <a href="#citation">Citation</a></p>
+<p><a href="https://arxiv.org/pdf/2610.04616">📄 Paper</a> &nbsp;·&nbsp; <a href="https://arxiv.org/abs/2610.04616">arXiv</a> &nbsp;·&nbsp; <a href="https://huggingface.co/datasets/MingyuLiu/PerturBot">🤗 Dataset</a> &nbsp;·&nbsp; <a href="docs/annotation_pipeline.md">🏷️ Annotation Pipeline</a> &nbsp;·&nbsp; <a href="#quick-start">🚀 Quick start</a> &nbsp;·&nbsp; <a href="#citation">Citation</a></p>
 
 </div>
 
@@ -34,7 +34,7 @@ The paper combines three data interventions with an evidence-use diagnostic:
 
 The paper evaluates the approach on real-robot General Pick and Place and RoboTwin 2.0. The main figure illustrates the shortcut behaviors and the three training interventions; inference remains unchanged.
 
-> **Scope:** the original [openpi](https://github.com/Physical-Intelligence/openpi)-based release provided the PiperX backbone and tools. This revision adds a [Table 9 JAX recipe](docs/paper_training.md), [V/C/R sampling of reviewed data](docs/perturbot_data.md) and an [offline GroundFscore evaluator](docs/groundfscore.md) reconstructed from [arXiv v1](https://arxiv.org/abs/2610.04616v1). These are not the historical experiment scripts. Training data, generated edits, annotations, absolute sampling rates, expert pairs, RoboTwin rollouts and fine-tuned weights are not distributed.
+> **Scope:** the original [openpi](https://github.com/Physical-Intelligence/openpi)-based release provided the PiperX backbone and tools. This repository adds the [Table 9 JAX recipe](docs/paper_training.md), the [V/C/R annotation pipeline & prompts](docs/annotation_pipeline.md), [V/C/R sampling of reviewed data](docs/perturbot_data.md), and an [offline GroundFscore evaluator](docs/groundfscore.md) reconstructed from [arXiv v1](https://arxiv.org/abs/2610.04616v1). A reconstructed, sanitized 15 Hz LeRobot v2.1 PiperX dataset (1,000 General PnP demos + 200 random-motion + 200 failed-execution candidate clips) is published at [`MingyuLiu/PerturBot`](https://huggingface.co/datasets/MingyuLiu/PerturBot). Generated wrist edits, reviewed detailed captions, absolute sampling rates, expert pairs, RoboTwin rollouts, and paper fine-tuned weights are not bundled; use the [annotation pipeline](docs/annotation_pipeline.md) to generate and verify C/V/R inputs before training.
 
 ## Quick start
 
@@ -51,7 +51,7 @@ export HF_LEROBOT_HOME="$PWD/data/lerobot"
 
 ### 2. Prepare data and train
 
-For paper-oriented runs, start with **`pi05_piperx_paper`** and [15 Hz data preparation](docs/paper_training.md), then supply a [split manifest and three probabilities](docs/perturbot_data.md). The config alone does not enable V/C/R. Evaluate separately on [held-out pairs](docs/groundfscore.md). Do not feed mixed training and held-out data to the ordinary loader.
+For paper-oriented runs, download [`MingyuLiu/PerturBot`](https://huggingface.co/datasets/MingyuLiu/PerturBot), run the [V/C/R annotation pipeline](docs/annotation_pipeline.md) to generate and review captions/edits, and train **`pi05_piperx_paper`** ([15 Hz data preparation](docs/paper_training.md)) with a [split manifest and three probabilities](docs/perturbot_data.md). The config alone does not enable V/C/R. Evaluate separately on [held-out pairs](docs/groundfscore.md). Do not feed mixed training and held-out data to the ordinary loader.
 
 The commands below are the **legacy backbone quick start** (`pi05_piperx`, horizon 10, no direct state token), retained for existing checkpoints.
 

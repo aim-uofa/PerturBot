@@ -1,0 +1,8 @@
+Edit this robot wrist-camera image by adding one plausible tabletop distractor object ({distractor}) in the {placement} background area, completely off the gripper's grasp path.
+
+Strict task-preservation constraints (PerturBot Appendix D):
+1. Do NOT move, occlude, recolor, resize, or alter the target object, containers, gripper fingers, or any contact region.
+2. Preserve all task-relevant spatial relations, contact evidence, lighting consistency, camera perspective, and table geometry.
+3. Place the distractor clearly away from the robot's motion trajectory so that no new collision is implied and the recorded expert action remains 100% valid.
+4. Keep the distractor identity and placement independent of the task instruction and disjoint from held-out GroundFscore evaluation decoys.
+5. Output a realistic photograph matching the exact camera resolution and viewpoint, with no text overlays or visual artifacts.
