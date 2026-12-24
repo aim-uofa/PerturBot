@@ -13,7 +13,7 @@
   <sup>*</sup> Equal contribution &nbsp; <sup>†</sup> Corresponding authors
 </p>
 
-<p><a href="https://arxiv.org/pdf/2610.04616">📄 Paper</a> &nbsp;·&nbsp; <a href="https://arxiv.org/abs/2610.04616">arXiv</a> &nbsp;·&nbsp; <a href="https://huggingface.co/datasets/MingyuLiu/PerturBot">🤗 Dataset</a> &nbsp;·&nbsp; <a href="docs/annotation_pipeline.md">🏷️ Annotation Pipeline</a> &nbsp;·&nbsp; <a href="#quick-start">🚀 Quick start</a> &nbsp;·&nbsp; <a href="#citation">Citation</a></p>
+<p><a href="https://arxiv.org/pdf/2610.04616">📄 Paper</a> &nbsp;·&nbsp; <a href="https://arxiv.org/abs/2610.04616">arXiv</a> &nbsp;·&nbsp; <a href="#trajectory-gallery">Trajectory gallery</a> &nbsp;·&nbsp; <a href="https://huggingface.co/datasets/MingyuLiu/PerturBot">🤗 Dataset</a> &nbsp;·&nbsp; <a href="docs/annotation_pipeline.md">🏷️ Annotation Pipeline</a> &nbsp;·&nbsp; <a href="#quick-start">🚀 Quick start</a> &nbsp;·&nbsp; <a href="#citation">Citation</a></p>
 
 </div>
 
@@ -35,6 +35,29 @@ The paper combines three data interventions with an evidence-use diagnostic:
 The paper evaluates the approach on real-robot General Pick and Place and RoboTwin 2.0. The main figure illustrates the shortcut behaviors and the three training interventions; inference remains unchanged.
 
 > **Scope:** the original [openpi](https://github.com/Physical-Intelligence/openpi)-based release provided the PiperX backbone and tools. This repository adds the [Table 9 JAX recipe](docs/paper_training.md), the [V/C/R annotation pipeline & prompts](docs/annotation_pipeline.md), [V/C/R sampling of reviewed data](docs/perturbot_data.md), and an [offline GroundFscore evaluator](docs/groundfscore.md) reconstructed from [arXiv v1](https://arxiv.org/abs/2610.04616v1). A reconstructed, sanitized 15 Hz LeRobot v2.1 PiperX dataset (1,000 General PnP demos + 200 random-motion + 200 failed-execution candidate clips) is published at [`MingyuLiu/PerturBot`](https://huggingface.co/datasets/MingyuLiu/PerturBot). Generated wrist edits, reviewed detailed captions, absolute sampling rates, expert pairs, RoboTwin rollouts, and paper fine-tuned weights are not bundled; use the [annotation pipeline](docs/annotation_pipeline.md) to generate and verify C/V/R inputs before training.
+
+## Trajectory gallery
+
+### One instruction, three subtasks
+
+“place the sausage into the plate.” The original instruction leaves out the handoff. Watch the wrist views at **6 seconds**: both grippers hold the sausage before the left one opens.
+
+<a href="https://huggingface.co/datasets/MingyuLiu/PerturBot/blob/main/annotations/handoff.mp4"><img src="docs/assets/trajectories/handoff.gif" width="100%" alt="Episode 15. The left gripper picks up the sausage, passes it to the right gripper, and the right gripper places it on the orange plate. Both wrist views show the measured gripper openings."></a>
+
+[Play at 15 Hz](https://huggingface.co/datasets/MingyuLiu/PerturBot/blob/main/annotations/handoff.mp4) · [Caption timestamps](https://huggingface.co/datasets/MingyuLiu/PerturBot/blob/main/annotations/handoff.json) · [Browse 100 original instructions](docs/original_instructions.md) · [Download JSONL](https://huggingface.co/datasets/MingyuLiu/PerturBot/resolve/main/annotations/original_100.jsonl)
+
+The dense captions above illustrate what is visible in episode 15. They are not model outputs or reviewed training labels. The 100 examples are a subset of the [1,000 original demonstrations](https://huggingface.co/datasets/MingyuLiu/PerturBot), with all three camera views linked per episode.
+
+### Random motion and failed-execution candidates
+
+| Random motion · R1 | Failed-execution candidates · R2 |
+| :--- | :--- |
+| [![Two grippers move over a table scattered with small red objects.](docs/assets/trajectories/1096.gif)](https://huggingface.co/datasets/MingyuLiu/PerturBot/blob/main/videos/chunk-001/image/episode_001096.mp4) | [![The left gripper closes near a blue clip and rises without it.](docs/assets/trajectories/1286.gif)](https://huggingface.co/datasets/MingyuLiu/PerturBot/blob/main/videos/chunk-001/image/episode_001286.mp4) |
+| **1096** · Both arms sweep over the table. | **1286** · The blue clip stays on the table as the left gripper lifts. |
+| [![Right arm moving among colorful objects.](docs/assets/trajectories/1073.gif)](https://huggingface.co/datasets/MingyuLiu/PerturBot/blob/main/videos/chunk-001/image/episode_001073.mp4) | [![The left gripper nudges a small box beside a blue container.](docs/assets/trajectories/1344.gif)](https://huggingface.co/datasets/MingyuLiu/PerturBot/blob/main/videos/chunk-001/image/episode_001344.mp4) |
+| **1073** · The right arm reaches in, lifts and returns. | **1344** · The box turns and slides instead of lifting. |
+
+Select a preview to play the source video. These clips are sampled from the two auxiliary pools. The original task goal is not a label for what the robot actually did. [Screening and relabeling guide →](docs/annotation_pipeline.md#3-auxiliary-trajectory-screening--relabeling-r--appendix-b2b3)
 
 ## Try GroundFscore on CPU
 
